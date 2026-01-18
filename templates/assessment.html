@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity-Based Assessment</title>
+
+<style>
+body {
+  background: linear-gradient(to right, #ff758c, #ff7eb3);
+  color: #333;
+  font-family: 'Segoe UI', sans-serif;
+  padding: 20px;
+}
+
+.container {
+  background: #fff;
+  border-radius: 15px;
+  padding: 20px;
+  max-width: 900px;
+  margin: auto;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.timer {
+  text-align: right;
+  font-weight: bold;
+  color: #e91e63;
+}
+
+.section-title {
+  margin-top: 30px;
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+textarea {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+button {
+  background-color: #ff4081;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.progress-bar {
+  height: 18px;
+  background-color: #eee;
+  border-radius: 10px;
+  margin: 20px 0;
+}
+
+.progress {
+  height: 100%;
+  background-color: #f50057;
+  width: 0%;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Activity-Based Assessment</h2>
+
+  <div class="timer">
+    Time Left: <span id="time">30:00</span>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress" id="progressBar"></div>
+  </div>
+
+  <form id="activityForm" action="/assessment" method="POST">
+    <div id="questionBox"></div>
+
+    <div class="nav-buttons">
+      <button type="button" id="prevBtn">Previous</button>
+      <button type="button" id="nextBtn">Next</button>
+      <button type="submit" id="submitBtn" style="display:none;">Submit</button>
+    </div>
+  </form>
+</div>
+
+<script>
+let questions = [];
+let currentQuestion = 0;
+let answers = [];
+let totalSeconds = 1800;
+let timerInterval;
+
+// Load questions
+async function loadQuestions() {
+  const res = await fetch('/get_activity_questions');
+  questions = await res.json();
+  answers = new Array(questions.length).fill("");
+  renderQuestion();
+  startTimer();
+}
+
+// Render question
+function renderQuestion() {
+  const q = questions[currentQuestion];
+
+  document.getElementById('questionBox').innerHTML = `
+    <div class="section-title">Section: ${q.sectionName}</div>
+    <p><strong>Q${currentQuestion + 1}:</strong> ${q.questionText}</p>
+    <textarea rows="7" name="q${currentQuestion}" placeholder="Write your answer here...">${answers[currentQuestion]}</textarea>
+  `;
+
+  updateProgress();
+
+  document.getElementById('submitBtn').style.display =
+    currentQuestion === questions.length - 1 ? 'inline-block' : 'none';
+}
+
+// Progress bar
+function updateProgress() {
+  const progress = ((currentQuestion + 1) / questions.length) * 100;
+  document.getElementById('progressBar').style.width = progress + "%";
+}
+
+// Save response (FIXED ERROR HERE)
+function saveResponse() {
+  const textarea = document.querySelector(
+    `textarea[name="q${currentQuestion}"]`
+  );
+  if (textarea) {
+    answers[currentQuestion] = textarea.value;
+  }
+}
+
+// Navigation
+document.getElementById('nextBtn').addEventListener('click', () => {
+  saveResponse();
+  if (currentQuestion < questions.length - 1) {
+    currentQuestion++;
+    renderQuestion();
+  }
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  saveResponse();
+  if (currentQuestion > 0) {
+    currentQuestion--;
+    renderQuestion();
+  }
+});
+
+// Timer
+function startTimer() {
+  const display = document.getElementById('time');
+
+  timerInterval = setInterval(() => {
+    if (totalSeconds <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('activityForm').submit();
+    } else {
+      totalSeconds--;
+      const min = Math.floor(totalSeconds / 60);
+      const sec = totalSeconds % 60;
+      display.textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+    }
+  }, 1000);
+}
+
+// Submit answers
+document.getElementById('activityForm').addEventListener('submit', () => {
+  saveResponse();
+
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = 'responses';
+  input.value = JSON.stringify(answers);
+
+  document.getElementById('activityForm').appendChild(input);
+});
+
+// Start
+loadQuestions();
+</script>
+
+</body>
+</html>

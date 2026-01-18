@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Psychometric Test</title>
+
+<style>
+body {
+  background: linear-gradient(to right, #8e2de2, #4a00e0);
+  color: #fff;
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+
+.test-container {
+  background: #ffffff11;
+  padding: 20px;
+  border-radius: 15px;
+  max-width: 800px;
+  margin: auto;
+}
+
+.question-box {
+  margin-bottom: 20px;
+}
+
+.options input {
+  margin-right: 10px;
+}
+
+.progress-bar {
+  height: 20px;
+  background-color: #ddd;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+
+.progress {
+  height: 100%;
+  background-color: #76ff03;
+  width: 0%;
+}
+
+.navigation-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+button {
+  padding: 10px 20px;
+  background: #00c6ff;
+  border: none;
+  color: #fff;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.timer {
+  font-size: 1rem;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="test-container">
+  <h2>Psychometric Test</h2>
+
+  <div class="timer">
+    Time Left: <span id="time">20:00</span>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress" id="progressBar"></div>
+  </div>
+
+  <form id="psychometricForm" action="/psychometric" method="POST">
+    <div class="question-box" id="questionBox"></div>
+
+    <div class="navigation-buttons">
+      <button type="button" id="prevBtn">Previous</button>
+      <button type="button" id="nextBtn">Next</button>
+      <button type="submit" id="submitBtn" style="display:none;">Submit</button>
+    </div>
+  </form>
+</div>
+
+<script>
+let questions = [];
+let currentQuestion = 0;
+let responses = [];
+let timer;
+let totalSeconds = 1200; // 20 minutes
+
+// Load questions
+async function loadQuestions() {
+  const res = await fetch('/get_psychometric_questions');
+  questions = await res.json();
+  responses = new Array(questions.length).fill(null);
+  renderQuestion();
+  startTimer();
+}
+
+// Render question
+function renderQuestion() {
+  const box = document.getElementById('questionBox');
+  const q = questions[currentQuestion];
+
+  box.innerHTML = `
+    <p><strong>Q${currentQuestion + 1}:</strong> ${q.questionText}</p>
+    <div class="options">
+      ${q.options.map(opt => `
+        <label>
+          <input
+            type="radio"
+            name="q${currentQuestion}"
+            value="${opt}"
+            ${responses[currentQuestion] === opt ? 'checked' : ''}
+          >
+          ${opt}
+        </label><br>
+      `).join('')}
+    </div>
+  `;
+
+  updateProgress();
+
+  document.getElementById('submitBtn').style.display =
+    currentQuestion === questions.length - 1 ? 'inline-block' : 'none';
+}
+
+// Progress bar
+function updateProgress() {
+  const progress = ((currentQuestion + 1) / questions.length) * 100;
+  document.getElementById('progressBar').style.width = progress + "%";
+}
+
+// Save response (FIXED)
+function saveResponse() {
+  const radios = document.querySelectorAll(
+    `input[name="q${currentQuestion}"]`
+  );
+
+  radios.forEach(radio => {
+    if (radio.checked) {
+      responses[currentQuestion] = radio.value;
+    }
+  });
+}
+
+// Navigation
+document.getElementById('nextBtn').addEventListener('click', () => {
+  saveResponse();
+  if (currentQuestion < questions.length - 1) {
+    currentQuestion++;
+    renderQuestion();
+  }
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  saveResponse();
+  if (currentQuestion > 0) {
+    currentQuestion--;
+    renderQuestion();
+  }
+});
+
+// Timer (FIXED textContent error)
+function startTimer() {
+  timer = setInterval(() => {
+    if (totalSeconds <= 0) {
+      clearInterval(timer);
+      document.getElementById('psychometricForm').submit();
+    } else {
+      totalSeconds--;
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      document.getElementById('time').textContent =
+        `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+  }, 1000);
+}
+
+// Submit handler
+document.getElementById('psychometricForm').addEventListener('submit', () => {
+  saveResponse();
+
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = 'responses';
+  input.value = JSON.stringify(responses);
+
+  document.getElementById('psychometricForm').appendChild(input);
+});
+
+// Start
+loadQuestions();
+</script>
+
+</body>
+</html>

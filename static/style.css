@@ -1,0 +1,38 @@
+body {  
+background: linear-gradient(to right, #e0f7fa, #e1bee7);  
+font-family: Arial, sans-serif;  
+color: #333;  
+margin: 0;  
+padding: 0;  
+}  
+.container {  
+padding: 20px;  
+}  
+h1, h2, h3 {  
+color: #3f51b5;  }  
+button {  
+background-color: #4caf50;  
+color: white;  
+border: none;  
+padding: 10px 20px;  
+cursor: pointer;  
+border-radius: 8px;  
+transition: background-color 0.3s ease;
+
+}  
+button:hover {  
+background-color: #388e3c;  
+}  
+.progress-bar {  
+height: 20px;  
+background: #c8e6c9;  
+border-radius: 10px;  
+overflow: hidden;  
+margin-bottom: 15px;  
+}  
+.progress-bar-fill {  
+height: 100%;  
+background: #66bb6a;  
+width: 0%;  
+transition: width 0.3s ease-in-out;  
+}
